@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickCopy</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#1559ce"/>
+          <path d="m6 8 8 8-8 8" stroke="#87cefa" stroke-width="4" fill="none" stroke-linejoin="round"/>
+          <path d="m15 8 8 8-8 8" stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/>
+        </svg>
+        QuickCopy
+      </h1>
+    </header>
+
+    <p id="alert" role="alert" hidden></p>
+
+    <section id="idle" class="card idle">
+      <h2>Ready when you copy</h2>
+      <p>Select files or folders in File Explorer and press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> in a trusted folder.</p>
+      <p>Or right-click selected items or a folder for <b>Copy with QuickCopy</b> and <b>Paste with QuickCopy</b>.</p>
+      <p class="fine">Cut and move, linked items, non-file clipboards, and unsupported items keep File Explorer's normal paste. QuickCopy stays in the notification area; right-click its icon to verify copies with SHA-256, save a report, or exit.</p>
+    </section>
+
+    <section id="notice" class="card notice" hidden>
+      <h2 id="noticeTitle"></h2>
+      <p id="noticeMessage"></p>
+      <ul id="noticeItems" hidden></ul>
+    </section>
+
+    <div id="job" hidden>
+      <section class="card route">
+        <div class="dest">
+          <span>Paste into</span>
+          <bdi id="destination"></bdi>
+        </div>
+        <details id="itemList" class="items">
+          <summary id="itemSummary"></summary>
+          <ol id="items"></ol>
+        </details>
+        <p class="policy">Items keep their names. Existing folders merge; existing files are skipped and never replaced. New files inherit destination permissions.</p>
+      </section>
+
+      <section class="monitor card" aria-label="Transfer progress">
+        <div class="headline">
+          <h2 id="phase" role="status">Copying</h2>
+          <span id="progressText"></span>
+        </div>
+        <progress id="bar" aria-label="Job progress" max="100" value="0"></progress>
+        <div class="headline speed">
+          <div><span id="rateLabel">Transfer speed</span> <strong id="rate">-</strong> MB/s<span id="filesRate" title="Processed files per second, including skips" hidden> · <strong id="filesRateValue">-</strong> files/s</span></div>
+          <span id="scale"></span>
+        </div>
+        <div class="plot">
+          <canvas id="graph" role="img" aria-label="Recent transfer speed in megabytes per second"></canvas>
+          <span id="waiting">Speed history will appear here</span>
+        </div>
+        <dl>
+          <div><dt>Copied</dt><dd id="copied">-</dd></div>
+          <div><dt>Skipped</dt><dd id="skipped">-</dd></div>
+          <div><dt>File failures</dt><dd id="failed">-</dd></div>
+          <div><dt>Elapsed</dt><dd id="elapsed">-</dd></div>
+          <div><dt>Time left</dt><dd id="eta">-</dd></div>
+        </dl>
+        <div class="actions">
+          <button id="cancel" class="cancel" hidden>Cancel</button>
+        </div>
+        <div id="result" hidden>
+          <p id="totals"></p>
+          <p id="failure" role="alert" hidden></p>
+          <p id="warning" hidden></p>
+          <p id="reportPath" hidden>Local report path for File Explorer: <bdi></bdi></p>
+          <details id="skipList" hidden><summary>Skipped paths</summary><ol></ol></details>
+        </div>
+      </section>
+    </div>
+
+    <footer>Trusted fixed local NTFS folders only. Existing files are never replaced.</footer>
+  </main>
+</body>
+</html>

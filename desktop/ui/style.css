@@ -1,0 +1,115 @@
+:root {
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  color: #142842;
+  background: #f2f6fc;
+  --muted: #50637b;
+  --rule: #d4e0ef;
+  --blue: #1559ce;
+  --danger: #a42b22;
+  accent-color: var(--blue);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p, dl, dd { margin: 0 }
+main { width: min(100%, 760px); margin: auto; padding: 14px clamp(16px, 3vw, 28px) 10px }
+header, .headline, .actions, .dest span { display: flex; align-items: center }
+header { justify-content: space-between; gap: 12px; margin-bottom: 10px }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 650; letter-spacing: -.03em }
+h2 { font-size: 16px; line-height: 1.35; font-weight: 650 }
+.card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  box-shadow: 0 3px 8px #1c385207;
+}
+.idle, .notice { padding: 18px 20px; }
+.idle h2 { margin-bottom: 8px; }
+.idle p { margin-top: 8px; color: #233e5e; overflow-wrap: anywhere; }
+.idle .fine { color: var(--muted); font-size: 13px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+kbd {
+  display: inline-block; padding: 0 5px; border: 1px solid #bfcede; border-bottom-width: 2px;
+  border-radius: 4px; background: #f7faff; font: 600 12px/1.5 "Segoe UI", sans-serif; color: #203a5c;
+}
+.notice h2 { margin-bottom: 6px; }
+#notice[data-kind="error"] { border-color: #e4b9b4; }
+#notice[data-kind="error"] h2 { color: var(--danger); }
+#notice[data-kind="warning"] { border-color: #ebd09c; }
+#notice[data-kind="warning"] h2 { color: #8b5000; }
+#noticeMessage { color: #233e5e; overflow-wrap: anywhere; }
+#noticeItems, #skipList ol, #items {
+  margin: 10px 0 0; padding: 9px 12px 9px 30px; max-height: 210px; overflow: auto;
+  border: 1px solid var(--rule); border-radius: 7px; background: #f7faff;
+  font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; color: #233e5e;
+}
+#noticeItems li, #skipList li, #items li { overflow-wrap: anywhere; white-space: pre-wrap; }
+#noticeItems { border-color: #eed7c0; background: #fffaf4; }
+.route { padding: 11px 18px 10px; margin-bottom: 10px; }
+.dest { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dest span { flex: none; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.dest bdi { min-width: 0; color: #133e7a; font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; max-height: 3em; overflow: auto; }
+.items { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.items summary { cursor: pointer; color: var(--blue); width: fit-content; }
+.items summary:focus-visible, #skipList summary:focus-visible { outline: 3px solid #1058c9; outline-offset: 2px; border-radius: 3px; }
+.policy { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.monitor { padding: 12px 18px; font-variant-numeric: tabular-nums; }
+.headline { justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+#phase { color: #1a3559; }
+#phase[data-status="Completed"] { color: #09724d; }
+#phase[data-status="Failed"], #phase[data-status="Partial"], #failure, #alert { color: var(--danger); }
+#progressText { text-align: right; }
+progress { display: block; appearance: none; width: 100%; height: 6px; border: none; margin: 9px 0 10px; }
+progress::-webkit-progress-bar { border-radius: 5px; background: #e6edf7; overflow: hidden; }
+progress::-webkit-progress-value { background: var(--blue); border-radius: 5px; }
+progress:indeterminate::-webkit-progress-bar { background: repeating-linear-gradient(115deg, #c7dcfa 0 10px, #e6effa 10px 20px); }
+.speed { margin-bottom: 7px; }
+#rate { font-weight: 650; color: #104daa; font-size: 19px; margin-left: 5px; }
+#filesRate { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+#filesRate strong { color: #104daa; font-size: 15px; margin-left: 2px; }
+#scale { text-align: right; }
+.plot {
+  position: relative; height: clamp(80px, 13vh, 200px); border: 1px solid #c4d9f3; border-radius: 5px; overflow: hidden;
+  background: linear-gradient(to right, #dae8fa 1px, transparent 1px) center/8.3333% 100%,
+              linear-gradient(to top, #dae8fa 1px, transparent 1px) center/100% 25%, #f4f9ff;
+  background-position: left top;
+}
+canvas { width: 100%; height: 100%; display: block; }
+#waiting { position: absolute; inset: 0; align-content: center; text-align: center; color: #475f7e; font-size: 13px; }
+dl { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; }
+dt, footer { color: var(--muted); font-size: 12.5px; }
+dd { font-size: 15.5px; font-weight: 600; }
+.actions { justify-content: flex-end; margin-top: 9px; }
+.actions:has(button[hidden]) { display: none; }
+button {
+  display: flex; align-items: center; justify-content: center; min-width: 100px; min-height: 36px;
+  border: 1px solid #ddada8; border-radius: 7px; background: white; padding: 7px 16px;
+  color: var(--danger); font: 600 14px/1.25 "Segoe UI", sans-serif; cursor: pointer;
+  transition: background-color .12s, border-color .12s;
+}
+button:enabled:hover { background: #fff3f1; border-color: #c9827a; }
+button:enabled:active { background: #fbe4e0; }
+button:disabled { cursor: default; opacity: .65; }
+:focus-visible { outline: 3px solid #1058c9; outline-offset: 3px; }
+#result { padding: 9px 0 0; margin-top: 9px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+#result p + p, details { margin-top: 5px; }
+#failure, #warning { font-size: 14px; font-weight: 600; }
+#warning { color: #8b5000; }
+#reportPath bdi { display: block; user-select: all; color: #133e7a; }
+.summary { font-size: 13px; color: var(--muted); }
+summary { cursor: pointer; color: var(--blue); }
+#skipList { margin-top: 8px; }
+footer { text-align: center; margin-top: 8px; }
+#alert { margin-bottom: 11px; overflow-wrap: anywhere; font-weight: 600; }
+@media (max-height: 600px) {
+  main { padding-block: 10px; }
+  header { margin-bottom: 9px; }
+  .route { padding-block: 9px; margin-bottom: 8px; }
+  .plot { height: 82px; }
+  .monitor { padding-block: 10px; }
+  footer { margin-top: 8px; }
+}
+@media (max-width: 560px) {
+  .headline { flex-wrap: wrap; gap: 3px; }
+  #progressText { text-align: left; }
+  dl { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none } }
