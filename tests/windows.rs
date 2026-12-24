@@ -70,10 +70,9 @@ fn streams_and_timestamps_survive_and_rerun_only_skips() -> io::Result<()> {
     copy(&src, &dst, true, &p, |path, reason| {
         reasons.push((path.to_owned(), reason.to_owned()))
     })?;
-    assert_eq!(
-        reasons,
-        [(fs::canonicalize(&src)?, String::from("already exists"))]
-    );
+    assert_eq!(reasons.len(), 1);
+    assert_eq!(reasons[0].1, "already exists");
+    assert_eq!(fs::canonicalize(&reasons[0].0)?, fs::canonicalize(&src)?);
     assert_eq!(p.committed.load(Relaxed), 0);
     assert_eq!(p.transferred(), 0);
     assert_eq!(p.skipped.load(Relaxed), 1);
