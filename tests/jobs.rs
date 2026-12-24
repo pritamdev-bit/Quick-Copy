@@ -99,6 +99,7 @@ fn sparse_file_contents_are_verified() -> io::Result<()> {
 
 #[test]
 fn inaccessible_subtree_stops_scan_before_any_writes() -> io::Result<()> {
+    use std::os::windows::fs::OpenOptionsExt;
     let dir = tempfile::tempdir()?;
     let src = dir.path().join("source");
     let dst = dir.path().join("out");
@@ -109,12 +110,34 @@ fn inaccessible_subtree_stops_scan_before_any_writes() -> io::Result<()> {
     let acl = |args: &[&str]| Command::new("icacls.exe").arg(&child).args(args).output();
     let deny = acl(&["/deny", "*S-1-1-0:(RD)"])?;
     assert!(deny.status.success(), "{deny:?}");
+    let acl_blocks_listing = fs::read_dir(&child).is_err();
+    // Elevated accounts can bypass the deny ACE (for example with backup
+    // privileges), so hold the directory open without sharing in that case.
+    let exclusive = if acl_blocks_listing {
+        None
+    } else {
+        let restore = acl(&["/remove:d", "*S-1-1-0"])?;
+        assert!(restore.status.success(), "{restore:?}");
+        Some(
+            fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .custom_flags(0x0200_0000) // FILE_FLAG_BACKUP_SEMANTICS
+                .open(&child)?,
+        )
+    };
     let result = run(&src, &dst, false, &Progress::default(), |_| {});
-    let restore = acl(&["/remove:d", "*S-1-1-0"])?;
-    assert!(restore.status.success(), "{restore:?}");
+    if acl_blocks_listing {
+        let restore = acl(&["/remove:d", "*S-1-1-0"])?;
+        assert!(restore.status.success(), "{restore:?}");
+    }
+    drop(exclusive);
     let err = result.unwrap_err();
-    assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
+    assert!(err.to_string().contains("listing"), "{err}");
     assert!(err.to_string().contains("private"), "{err}");
+    if acl_blocks_listing {
+        assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
+    }
     assert!(!dst.exists());
     assert_eq!(fs::read(child.join("data"))?, b"unchanged");
     Ok(())
