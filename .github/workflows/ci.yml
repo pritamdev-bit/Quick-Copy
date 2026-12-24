@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            desktop -> desktop/target
+            desktop/context-menu -> desktop/context-menu/target
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check formatting
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path desktop/Cargo.toml -- --check
+          cargo fmt --manifest-path desktop/context-menu/Cargo.toml -- --check
+
+      - name: Lint
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --manifest-path desktop/Cargo.toml --locked --all-targets -- -D warnings
+          cargo clippy --manifest-path desktop/context-menu/Cargo.toml --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: |
+          cargo test --locked
+          cargo test --manifest-path desktop/Cargo.toml --locked
+          cargo test --manifest-path desktop/context-menu/Cargo.toml --locked
+          node --test desktop/tests/history.test.mjs

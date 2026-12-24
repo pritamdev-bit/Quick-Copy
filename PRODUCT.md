@@ -14,7 +14,7 @@ Prioritize everyday copying in File Explorer. A Windows user copies files with C
 
 ## Stack
 
-Tauri v2 with bundled local web assets over the same Rust engine as the CLI. A low-level keyboard hook and clipboard listener handle Explorer shortcuts; Shell COM resolves the active folder on a dedicated STA worker.
+Tauri v2 with bundled local web assets over the same Rust engine as the CLI. A low-level keyboard hook and clipboard listener handle Explorer shortcuts; Shell COM resolves the active folder on a dedicated STA worker. Distributed as Windows x64 NSIS (per-user) and MSI (per-machine) installers from GitHub Releases; the signed compact-menu package and Microsoft Store MSIX are deferred.
 
 ## Constraints
 

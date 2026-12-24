@@ -26,5 +26,31 @@
       }]
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "QuickCopy",
+    "homepage": "https://github.com/pritamdev-bit/Quick-Copy",
+    "copyright": "Copyright (c) 2026 Pritam Mandal",
+    "category": "Utility",
+    "shortDescription": "Fast, safe file copying for Windows File Explorer",
+    "longDescription": "QuickCopy is a hidden clipboard helper for Windows File Explorer with parallel copying, cancellation, optional SHA-256 verification and local reports.",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "installer/nsis-hooks.nsh"
+      },
+      "wix": {
+        "language": "en-US",
+        "upgradeCode": "955c2d5a-2776-4ec2-a9cc-60a8af955b0e",
+        "fragmentPaths": ["installer/msi-cleanup.wxs"],
+        "componentRefs": ["QuickCopyUserCleanup"]
+      }
+    }
+  }
 }

@@ -109,7 +109,7 @@ Use tiny isolated NTFS fixtures and deterministic test hooks between staging and
 
 - [ ] Run the full Windows suite on a fresh standard-user account. Test interrupted-job recovery using disposable fixtures. Confirm the app never auto-deletes unidentified temps or modifies unrelated files.
 - [ ] Review locked dependencies and advisories, Windows manifest, Tauri permissions, report privacy and the user-facing list of supported filesystems and metadata. Document test results and remaining limits.
-- [ ] Optionally package with Tauri. Verify install, launch, upgrade and uninstall on a clean Windows test system. Confirm user files survive uninstall.
+- [ ] Package and release Windows installers: NSIS and MSI bundles are configured and built/attached to GitHub Releases by the tag-triggered workflow. Verify install, launch, upgrade and uninstall on a clean Windows test system and confirm user files survive uninstall; the signed compact-menu package and Store MSIX are deferred.
 
 **Release gate:** no unresolved overwrite, source modification, path escape, silent data loss or false-success defect. Document any untested scenario and keep it outside the supported scope.
 

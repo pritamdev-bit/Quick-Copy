@@ -12,18 +12,29 @@
 - **Finishes cleanly:** completed pastes hide the window and highlight the pasted files or folders in Explorer.
 - **Safe by default:** skips existing files, never replaces them, inherits destination permissions, and leaves committed files in place after cancellation.
 - **Fast engine:** bounded parallel workers, staged publication, cancellation, optional SHA-256 verification and local reports.
-- **CLI included:** the same engine is available as `quickcopy.exe` for scripted copies.
+- **CLI available:** the same engine is available as `quickcopy.exe` when built from source for scripted copies.
+
+## Install a release
+
+Download the latest Windows x64 installers from [GitHub Releases](https://github.com/pritamdev-bit/Quick-Copy/releases):
+
+- **`QuickCopy_<version>_x64-setup.exe`** (NSIS) installs for the current user under `%LOCALAPPDATA%\QuickCopy` and does not require administrator rights.
+- **`QuickCopy_<version>_x64_en-US.msi`** (MSI) installs for all users under `Program Files\QuickCopy` and requires administrator rights.
+
+Both installers add the hidden helper and desktop/Start Menu shortcuts, and offer to launch QuickCopy when setup finishes. QuickCopy registers per-user autostart and the classic Explorer verbs on first launch. Release builds are currently unsigned, so Windows SmartScreen may warn before running them.
+
+The compact Windows 11 right-click menu still requires the separate sparse package registration described below; it is not registered by the NSIS or MSI installers yet.
 
 ## Requirements
 
 - Windows 10 or Windows 11, x64, with fixed local NTFS volumes.
-- Rust stable for Windows MSVC, the Visual Studio C++ build tools and a Windows SDK.
-- Windows WebView2 runtime for the desktop app.
+- Windows WebView2 runtime for the desktop app (the installers include the bootstrapper).
+- For building from source: Rust stable for Windows MSVC, the Visual Studio C++ build tools and a Windows SDK.
 - For the Windows 11 compact menu: Developer Mode for the loose sparse package, or a machine-trusted signing certificate for the signed sparse MSIX path.
 
-## Quick start
+## Build from source
 
-Run from the project root in PowerShell as a standard user.
+Run these commands as a standard user from the project root in PowerShell.
 
 ### Desktop app
 
@@ -85,6 +96,27 @@ Exit codes: `0` completed (check the skip count), `1` failed or partially comple
 
 **Limits:** use static files and trusted directories. Path checks cannot guarantee safety if another process maliciously redirects a directory during the operation. QuickCopy does not take a snapshot or guarantee power-loss recovery. Keep independent backups.
 
+## Build installers and release
+
+The GitHub Actions [release workflow](./.github/workflows/release.yml) builds the NSIS and MSI installers on `windows-latest` and attaches them to a GitHub Release when a version tag is pushed. Push a tag that matches the `version` in `desktop/tauri.conf.json`:
+
+```powershell
+git tag v0.1.0
+git push origin main --tags
+```
+
+You can also run the workflow manually (`workflow_dispatch`) to download the installers as build artifacts without creating a release. The [CI workflow](./.github/workflows/ci.yml) runs formatting, Clippy, tests and the history tests on pushes and pull requests.
+
+To build the installers locally, install the pinned Tauri CLI and run the bundle step from `desktop`:
+
+```powershell
+npm install --global @tauri-apps/cli@2.13.1
+Set-Location desktop
+tauri build --bundles nsis,msi
+```
+
+The installers are written to `desktop\target\release\bundle\nsis` and `desktop\target\release\bundle\msi`. The release builds are currently unsigned, so Windows may show a SmartScreen warning. The MSI installs per machine; the NSIS installer installs for the current user. The NSIS uninstaller and the MSI cleanup component remove the per-user autostart value and classic context-menu verbs for the uninstalling account.
+
 ## Check the build
 
 ```powershell
@@ -130,8 +162,14 @@ The worker-specific benchmark runs QuickCopy only and writes a separate `target\
 - `src/` — shared Rust copy engine and CLI.
 - `desktop/` — Tauri v2 background helper, tray integration and popup UI.
 - `desktop/context-menu/` — native `IExplorerCommand` DLL, sparse package manifest and install script for the Windows 11 compact menu.
+- `desktop/installer/` — NSIS uninstall hook and WiX cleanup fragment for the installers.
+- `.github/workflows/` — CI checks and tag-triggered NSIS/MSI release builds.
 - `tests/` — engine integration tests.
 - `examples/baseline.rs`, `scripts/` — benchmark harness and profiling helpers.
 - `plan.md`, `baseline.md`, `plan-review.md` — implementation plan, benchmark results and Windows safety review.
+
+## License
+
+[MIT](./LICENSE)
 
 See the [baseline results](./baseline.md), [implementation plan](./plan.md) and [Windows safety review](./plan-review.md).

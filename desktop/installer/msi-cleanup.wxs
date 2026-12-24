@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Remove the per-user entries QuickCopy registers on launch when the MSI is
+       uninstalled. This targets the account running the uninstaller. -->
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="QuickCopyUserCleanup" Guid="c8d7a6b5-1f2e-4d3c-9a8b-7c6d5e4f3a2b">
+        <RemoveRegistryValue Id="RemoveQuickCopyAutostart" Root="HKCU"
+          Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="QuickCopy" />
+        <RemoveRegistryKey Id="RemoveQuickCopyFileVerb" Root="HKCU"
+          Key="Software\Classes\*\shell\QuickCopyCopy" Action="removeOnUninstall" />
+        <RemoveRegistryKey Id="RemoveQuickCopyFolderVerb" Root="HKCU"
+          Key="Software\Classes\Directory\shell\QuickCopyCopy" Action="removeOnUninstall" />
+        <RemoveRegistryKey Id="RemoveQuickCopyPasteVerb" Root="HKCU"
+          Key="Software\Classes\Directory\shell\QuickCopyPaste" Action="removeOnUninstall" />
+        <RemoveRegistryKey Id="RemoveQuickCopyBackgroundVerb" Root="HKCU"
+          Key="Software\Classes\Directory\Background\shell\QuickCopyPaste" Action="removeOnUninstall" />
+        <RegistryValue Root="HKCU" Key="Software\QuickCopy\QuickCopy" Name="MSI Cleanup" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

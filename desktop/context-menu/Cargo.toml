@@ -3,6 +3,9 @@ name = "quickcopy-context-menu"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "MIT"
+description = "Native IExplorerCommand COM server for the QuickCopy Windows 11 context menu"
+repository = "https://github.com/pritamdev-bit/Quick-Copy"
 
 [lib]
 crate-type = ["cdylib"]

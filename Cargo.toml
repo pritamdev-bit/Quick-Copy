@@ -3,6 +3,9 @@ name = "quickcopy"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "MIT"
+description = "Fast, safe parallel file copying for Windows"
+repository = "https://github.com/pritamdev-bit/Quick-Copy"
 
 [dependencies]
 ctrlc = "3.5"

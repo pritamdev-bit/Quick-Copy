@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installers:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            desktop -> desktop/target
+            desktop/context-menu -> desktop/context-menu/target
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check tag matches application version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(node -p "require('./desktop/tauri.conf.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match application version v${version} in desktop/tauri.conf.json." >&2
+            exit 1
+          fi
+
+      - name: Install Tauri CLI
+        run: npm install --global @tauri-apps/cli@2.13.1
+
+      - name: Build NSIS and MSI installers
+        working-directory: desktop
+        run: tauri build --bundles nsis,msi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quickcopy-windows-x64
+          path: |
+            desktop/target/release/bundle/nsis/*.exe
+            desktop/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(node -p "require('./desktop/tauri.conf.json').version")
+          tag="${GITHUB_REF_NAME}"
+          nsis="desktop/target/release/bundle/nsis/QuickCopy_${version}_x64-setup.exe"
+          msi="desktop/target/release/bundle/msi/QuickCopy_${version}_x64_en-US.msi"
+          ls -l "$nsis" "$msi"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$nsis" "$msi" --clobber
+          else
+            gh release create "$tag" "$nsis" "$msi" \
+              --title "QuickCopy ${version}" \
+              --generate-notes \
+              --verify-tag
+          fi
