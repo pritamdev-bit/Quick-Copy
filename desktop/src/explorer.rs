@@ -8,6 +8,7 @@ use std::{
 };
 use windows::{
     Win32::{
+        Foundation::HWND,
         System::{
             Com::{
                 CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
@@ -15,14 +16,18 @@ use windows::{
             },
             Variant::{VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_I4},
         },
-        UI::Shell::{
-            Common::ITEMIDLIST, FOLDERID_Desktop, GPFIDL_DEFAULT, IFolderView, ILCreateFromPathW,
-            ILFindLastID, ILFree, IPersistFolder2, IShellBrowser, IShellWindows, IWebBrowser2,
-            KF_FLAG_DEFAULT, SHGetKnownFolderPath, SHGetPathFromIDListEx,
-            SHOpenFolderAndSelectItems, SID_STopLevelBrowser, ShellWindows,
+        UI::{
+            Shell::{
+                Common::ITEMIDLIST, FOLDERID_Desktop, GPFIDL_DEFAULT, IFolderView,
+                ILCreateFromPathW, ILFindLastID, ILFree, IPersistFolder2, IShellBrowser,
+                IShellWindows, IWebBrowser2, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+                SHGetPathFromIDListEx, SHOpenFolderAndSelectItems, SID_STopLevelBrowser,
+                ShellWindows,
+            },
+            WindowsAndMessaging::FindWindowExW,
         },
     },
-    core::{Interface, PCWSTR, PWSTR},
+    core::{Interface, PCWSTR, PWSTR, w},
 };
 
 /// A low-level keyboard hook runs in an input-synchronous context where
@@ -165,7 +170,9 @@ impl Explorer {
                 return None;
             }
         };
-        let mut fallback = None;
+        let active_tab = active_tab_window(foreground);
+        let mut entry_tabs = Vec::new();
+        let mut entries = Vec::new();
         for index in 0..count {
             let variant = variant_i32(index);
             // SAFETY: variant is a live VT_I4 for the duration of the call.
@@ -203,19 +210,32 @@ impl Explorer {
                     false
                 }
             };
-            // SAFETY: browser is a live Shell browser object.
-            let Some(folder) = (unsafe { active_view_folder(&browser) }) else {
-                trace(format!("explorer: Item({index}) active_view_folder failed"));
-                continue;
+            // Each Explorer tab registers its own IWebBrowser2 with the same
+            // top-level HWND. IShellBrowser::GetWindow distinguishes the tabs.
+            let tab_hwnd = match unsafe { top_level_shell_browser(&browser) } {
+                Some(shell_browser) => match unsafe { shell_browser.GetWindow() } {
+                    Ok(window) => window.0 as isize,
+                    Err(error) => {
+                        trace(format!("explorer: Item({index}) GetWindow: {error}"));
+                        0
+                    }
+                },
+                None => 0,
             };
-            if visible {
-                return Some(folder);
-            }
-            if fallback.is_none() {
-                fallback = Some(folder);
-            }
+            entry_tabs.push(tab_hwnd);
+            entries.push((index, tab_hwnd, visible, browser));
         }
-        fallback
+        let selected = select_entry(&entry_tabs, active_tab)?;
+        let (index, tab_hwnd, visible, browser) = &entries[selected];
+        trace(format!(
+            "explorer: frame={foreground:#x} active_tab={active_tab:?} entries={entry_tabs:x?} selected={index} tab={tab_hwnd:#x} visible={visible}"
+        ));
+        let shell_browser = unsafe { top_level_shell_browser(browser) }?;
+        let Some(folder) = (unsafe { active_view_folder(&shell_browser) }) else {
+            trace(format!("explorer: Item({index}) active_view_folder failed"));
+            return None;
+        };
+        Some(folder)
     }
 
     /// The user's Desktop folder, used when the desktop itself has focus.
@@ -349,7 +369,34 @@ fn variant_i32(value: i32) -> VARIANT {
     }
 }
 
-unsafe fn active_view_folder(browser: &IWebBrowser2) -> Option<PathBuf> {
+/// Windows 11 hosts every Explorer tab in a `ShellTabWindowClass` child of the
+/// frame, with the active tab first in z-order. Legacy IE/Explorer tabs use
+/// `TabWindowClass`. Frames without tabs have no such child.
+fn active_tab_window(foreground: isize) -> Option<isize> {
+    let frame = HWND(foreground as *mut c_void);
+    for class in [w!("ShellTabWindowClass"), w!("TabWindowClass")] {
+        // SAFETY: foreground is the live top-level Explorer frame handle, and
+        // a null title filter returns the first matching child in z-order.
+        if let Ok(tab) = unsafe { FindWindowExW(Some(frame), None, class, PCWSTR::null()) } {
+            return Some(tab.0 as isize);
+        }
+    }
+    None
+}
+
+/// Pick the shell-window entry for the frame being pasted into. When the frame
+/// has tabs, only the entry whose tab control matches the active tab may be
+/// used; the other tabs share the same top-level HWND. Without a tab child,
+/// more than one entry is ambiguous and must not be guessed.
+fn select_entry(tabs: &[isize], active_tab: Option<isize>) -> Option<usize> {
+    match active_tab {
+        Some(active) => tabs.iter().position(|&tab| tab == active),
+        None if tabs.len() == 1 => Some(0),
+        None => None,
+    }
+}
+
+unsafe fn top_level_shell_browser(browser: &IWebBrowser2) -> Option<IShellBrowser> {
     use crate::hook::trace;
     let provider: IServiceProvider = match browser.cast() {
         Ok(provider) => provider,
@@ -360,16 +407,19 @@ unsafe fn active_view_folder(browser: &IWebBrowser2) -> Option<PathBuf> {
     };
     // SAFETY: this is the documented service for the active shell view.
     // QueryService returns an owned interface reference.
-    let shell_browser: IShellBrowser = match unsafe { provider.QueryService(&SID_STopLevelBrowser) }
-    {
-        Ok(browser) => browser,
+    match unsafe { provider.QueryService(&SID_STopLevelBrowser) } {
+        Ok(browser) => Some(browser),
         Err(error) => {
             trace(format!(
                 "explorer: QueryService(top-level browser): {error}"
             ));
-            return None;
+            None
         }
-    };
+    }
+}
+
+unsafe fn active_view_folder(shell_browser: &IShellBrowser) -> Option<PathBuf> {
+    use crate::hook::trace;
     let view = match unsafe { shell_browser.QueryActiveShellView() } {
         Ok(view) => view,
         Err(error) => {
@@ -425,5 +475,28 @@ unsafe fn active_view_folder(browser: &IWebBrowser2) -> Option<PathBuf> {
             trace(format!("explorer: path decode: {error}"));
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn active_tab_selects_its_own_shell_window_not_the_first_tab() {
+        // Windows 11 with tabs: two tabs share the frame HWND. The first
+        // ShellWindows entry is not necessarily the active tab.
+        let tabs = [525940, 526140];
+        assert_eq!(select_entry(&tabs, Some(526140)), Some(1));
+        assert_eq!(select_entry(&tabs, Some(525940)), Some(0));
+        assert_eq!(select_entry(&tabs, Some(999999)), None);
+    }
+
+    #[test]
+    fn untabbed_frame_requires_a_single_shell_window_entry() {
+        assert_eq!(select_entry(&[], None), None);
+        assert_eq!(select_entry(&[1234], None), Some(0));
+        // Multiple entries without a tab child are ambiguous: never guess.
+        assert_eq!(select_entry(&[1234, 5678], None), None);
     }
 }

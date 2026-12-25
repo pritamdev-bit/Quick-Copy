@@ -101,7 +101,7 @@ Exit codes: `0` completed (check the skip count), `1` failed or partially comple
 The GitHub Actions [release workflow](./.github/workflows/release.yml) builds the NSIS and MSI installers on `windows-latest` and attaches them to a GitHub Release when a version tag is pushed. Push a tag that matches the `version` in `desktop/tauri.conf.json`:
 
 ```powershell
-git tag v0.1.0
+git tag v0.1.1
 git push origin main --tags
 ```
 
