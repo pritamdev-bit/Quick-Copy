@@ -98,6 +98,7 @@ pub struct Job {
     id: u64,
     items: Vec<PathBuf>,
     destination: PathBuf,
+    origin: Option<isize>,
     verify: bool,
     report: bool,
     skipped: Vec<PreSkip>,
@@ -119,6 +120,7 @@ pub struct JobFinished {
 pub struct RevealTarget {
     pub destination: PathBuf,
     pub items: Vec<PathBuf>,
+    pub origin: Option<isize>,
 }
 
 #[derive(Clone, Serialize, Default)]
@@ -239,6 +241,7 @@ impl Controller {
         &mut self,
         items: &[PathBuf],
         destination: &Path,
+        origin: Option<isize>,
         skipped: Vec<PreSkip>,
     ) -> Result<View, StartError> {
         if self.is_busy() {
@@ -255,6 +258,7 @@ impl Controller {
             id: self.next_id,
             items: items.to_vec(),
             destination: destination.to_path_buf(),
+            origin,
             verify: self.verify,
             report: self.report,
             skipped,
@@ -354,6 +358,7 @@ impl Controller {
         let reveal = (completed && !pending_hide).then(|| RevealTarget {
             destination: job.destination.clone(),
             items: job.items.clone(),
+            origin: job.origin,
         });
         JobFinished {
             hide: pending_hide || completed,
@@ -533,22 +538,22 @@ mod tests {
 
         let mut invalid = Controller::new(0);
         assert!(matches!(
-            invalid.start_paste(std::slice::from_ref(&note), &dst, Vec::new()),
+            invalid.start_paste(std::slice::from_ref(&note), &dst, None, Vec::new()),
             Err(StartError::Rejected(_))
         ));
         assert!(invalid.view(None).unwrap().job.is_none());
 
         let mut app = Controller::new(2);
         assert!(matches!(
-            app.start_paste(&[], &dst, Vec::new()),
+            app.start_paste(&[], &dst, None, Vec::new()),
             Err(StartError::Rejected(_))
         ));
         let view = app
-            .start_paste(std::slice::from_ref(&note), &dst, Vec::new())
+            .start_paste(std::slice::from_ref(&note), &dst, None, Vec::new())
             .unwrap();
         let id = view.job.unwrap().id;
         assert!(matches!(
-            app.start_paste(std::slice::from_ref(&note), &dst, Vec::new()),
+            app.start_paste(std::slice::from_ref(&note), &dst, None, Vec::new()),
             Err(StartError::Busy)
         ));
         assert_eq!(app.view(None).unwrap().job.unwrap().id, id);
@@ -571,8 +576,13 @@ mod tests {
 
         let mut app = Controller::default();
         app.show_notice(Notice::error("Old", "Notice"));
-        app.start_paste(&items, &dst, vec![PreSkip::new("C:\\bad", "reparse point")])
-            .unwrap();
+        app.start_paste(
+            &items,
+            &dst,
+            None,
+            vec![PreSkip::new("C:\\bad", "reparse point")],
+        )
+        .unwrap();
         assert!(app.view(None).unwrap().notice.is_none());
         let done = wait(&app);
         let finish = done.finish.unwrap();
@@ -586,7 +596,7 @@ mod tests {
 
         let mut second = Controller::default();
         fs::remove_file(dst.join("note.txt")).unwrap();
-        second.start_paste(&items, &dst, Vec::new()).unwrap();
+        second.start_paste(&items, &dst, None, Vec::new()).unwrap();
         let done = wait(&second);
         assert_eq!(done.copied, 1);
         assert_eq!(done.skipped, 1);
@@ -605,7 +615,7 @@ mod tests {
         let items = vec![file, folder];
 
         let mut app = Controller::default();
-        app.start_paste(&items, &dst, Vec::new()).unwrap();
+        app.start_paste(&items, &dst, Some(77), Vec::new()).unwrap();
         let done = wait(&app);
         assert_eq!(done.finish.as_ref().unwrap().status, "Completed");
         let finished = app.job_finished(done.id);
@@ -613,6 +623,7 @@ mod tests {
         let reveal = finished.reveal.unwrap();
         assert_eq!(reveal.destination, dst);
         assert_eq!(reveal.items, items);
+        assert_eq!(reveal.origin, Some(77));
         assert_eq!(app.job_finished(done.id), JobFinished::default());
     }
 
@@ -623,6 +634,7 @@ mod tests {
                 id: 9,
                 items: vec![PathBuf::from(r"C:\data\file.txt")],
                 destination: PathBuf::from(r"C:\out"),
+                origin: None,
                 verify: false,
                 report: false,
                 skipped: Vec::new(),
@@ -651,7 +663,7 @@ mod tests {
         fs::write(folder.join("file.txt"), b"data").unwrap();
 
         let mut app = Controller::default();
-        app.start_paste(std::slice::from_ref(&folder), &inside, Vec::new())
+        app.start_paste(std::slice::from_ref(&folder), &inside, None, Vec::new())
             .unwrap();
         let done = wait(&app);
         let finish = done.finish.unwrap();
@@ -668,6 +680,7 @@ mod tests {
                 id: 7,
                 items: vec![PathBuf::from(r"C:\data\file.txt")],
                 destination: PathBuf::from(r"C:\out"),
+                origin: None,
                 verify: false,
                 report: false,
                 skipped: Vec::new(),
@@ -707,6 +720,7 @@ mod tests {
             id: 1,
             items: vec![folder],
             destination: dst.clone(),
+            origin: None,
             verify: true,
             report: false,
             skipped: vec![PreSkip::new("x", "unsupported")],

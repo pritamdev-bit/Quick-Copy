@@ -436,10 +436,11 @@ impl HookState {
         // the Explorer frame that passed preflight.
         self.swallow_foreground = unsafe { GetForegroundWindow() } as isize;
         let app = self.app.clone();
+        let origin = self.swallow_foreground;
         let queued = self
             .app
             .run_on_main_thread(move || {
-                crate::start_paste_job(&app, items, folder, Vec::new());
+                crate::start_paste_job(&app, items, folder, Some(origin), Vec::new());
             })
             .is_ok();
         trace(format!("queued={queued}"));

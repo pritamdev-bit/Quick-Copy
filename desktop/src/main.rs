@@ -93,6 +93,7 @@ fn start_paste_job(
     app: &AppHandle,
     items: Vec<PathBuf>,
     destination: PathBuf,
+    origin: Option<isize>,
     skipped: Vec<PreSkip>,
 ) {
     let started = {
@@ -100,7 +101,7 @@ fn start_paste_job(
         state
             .lock()
             .unwrap()
-            .start_paste(&items, &destination, skipped)
+            .start_paste(&items, &destination, origin, skipped)
     };
     match started {
         Ok(_) => show_window(app),
@@ -351,7 +352,17 @@ fn paste_with_quickcopy(app: &AppHandle, destination: PathBuf) {
         );
         return;
     }
-    start_paste_job(app, classified.supported, destination, classified.skipped);
+    // Prefer the Explorer frame that owned the context menu, when it is the
+    // window showing the clicked folder.
+    // SAFETY: GetForegroundWindow takes no pointers.
+    let origin = unsafe { GetForegroundWindow() } as isize;
+    start_paste_job(
+        app,
+        classified.supported,
+        destination,
+        Some(origin),
+        classified.skipped,
+    );
 }
 
 struct TrayItems {
@@ -491,7 +502,11 @@ fn main() {
                             hide_window_now(&handle);
                         }
                         if let Some(reveal) = finished.reveal {
-                            explorer::reveal_in_explorer(&reveal.destination, &reveal.items);
+                            explorer::reveal_in_explorer(
+                                &reveal.destination,
+                                &reveal.items,
+                                reveal.origin,
+                            );
                         }
                     });
                 }));
